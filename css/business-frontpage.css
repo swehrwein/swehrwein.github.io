@@ -47,3 +47,19 @@ ul.bulletless {
 footer {
     margin: 50px 0;
 }
+
+/* Keep the nav links on one row at all widths (no collapsed mobile menu). */
+.navbar-nav {
+    margin: 0;
+}
+
+.navbar-nav > li {
+    float: left;
+}
+
+@media (max-width: 767px) {
+    .navbar-nav > li > a {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
