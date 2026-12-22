@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compress What You Can't Predict: Compressing Long Fixed-Camera Videos with a Learned Scene Prior</title>
+  <meta name="description" content="A learned, time-conditioned scene prior for compressing long fixed-camera (webcam) video. WACV 2027.">
+  <meta property="og:title" content="Compress What You Can't Predict">
+  <meta property="og:description" content="A learned time-conditioned scene prior gives a 55.7% average BD-rate saving over H.266/VVC on long webcam streams. WACV 2027.">
+  <meta property="og:type" content="website">
+  <!-- LINK PREVIEWS: once the folder name is known, make these full URLs, e.g.
+       <meta property="og:url" content="https://fw.cs.wwu.edu/~wehrwes/FOLDER/">
+       <meta property="og:image" content="https://fw.cs.wwu.edu/~wehrwes/FOLDER/img/teaser.jpg"> -->
+  <meta property="og:image" content="img/teaser.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root { --ink:#222; --muted:#6a6a6a; --rule:#e3e3e3; --link:#1f5fa8; --rif:#e8590c; --rf:#1764d9; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-size:16px; line-height:1.55; color:var(--ink); background:#fff; }
+    .container { max-width:980px; margin:0 auto; padding:40px 20px 60px; }
+    a { color:var(--link); text-decoration:none; } a:hover { text-decoration:underline; }
+    h1 { font-size:34px; line-height:1.2; font-weight:500; margin:0 0 6px; text-align:center; }
+    .subtitle { font-size:22px; font-weight:400; color:#444; text-align:center; margin:0 0 22px; }
+    .authors { text-align:center; font-size:19px; margin:0 0 4px; }
+    .authors span { margin:0 10px; white-space:nowrap; }
+    .affil { text-align:center; color:var(--muted); font-size:15px; margin:0 0 4px; }
+    .venue { text-align:center; color:var(--muted); font-size:18px; margin:10px 0 22px; }
+    .links { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:0 0 30px; }
+    .links a, .links span { display:inline-block; padding:7px 16px; border-radius:20px; background:#2b2b2b; color:#fff; font-size:15px; }
+    .links a:hover { background:#000; text-decoration:none; }
+    h2 { font-size:24px; font-weight:500; margin:44px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--rule); }
+    p { margin:0 0 14px; }
+    figure { margin:18px 0 8px; }
+    figure img { width:100%; height:auto; display:block; border-radius:3px; }
+    figcaption { font-size:14px; color:var(--muted); margin-top:8px; line-height:1.45; }
+    .tldr { background:#f6f7f9; border-left:4px solid var(--rif); padding:14px 18px; margin:6px 0 0; font-size:17px; }
+    .video { position:relative; padding-top:56.25%; background:#111; border-radius:4px; overflow:hidden; }
+    .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
+    @media (max-width:760px){ .two { grid-template-columns:1fr; } h1 { font-size:27px; } .subtitle { font-size:18px; } }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; font-size:14px; font-variant-numeric:tabular-nums; }
+    th, td { padding:5px 7px; text-align:right; white-space:nowrap; }
+    th:first-child, td:first-child { text-align:left; }
+    thead tr:first-child th { border-top:2px solid #333; }
+    thead tr:last-child th { border-bottom:1px solid #333; font-weight:400; color:var(--muted); }
+    tbody tr:last-child td { border-bottom:2px solid #333; }
+    td.best { font-weight:700; }
+    tr.ours td:first-child { color:var(--rif); font-weight:600; }
+    .group { border-left:1px solid var(--rule); }
+    th:first-child, td:first-child { position:sticky; left:0; background:#fff; z-index:1; }
+    .scroll-hint { display:none; font-size:13px; color:var(--muted); margin:4px 0 0; }
+    @media (max-width:760px){ .scroll-hint { display:block; } .affil span { display:block; } }
+    figure a { display:block; }
+    pre { background:#f6f7f9; padding:14px 16px; border-radius:4px; overflow-x:auto; font-size:13.5px; line-height:1.45; }
+    ul { padding-left:22px; } li { margin-bottom:6px; }
+    footer { margin-top:50px; color:var(--muted); font-size:13px; text-align:center; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Compress What You Can't Predict</h1>
+  <p class="subtitle">Compressing Long Fixed-Camera Videos with a Learned Scene Prior</p>
+
+  <p class="authors">
+    <span>Finn Eitreim<sup>1*</sup></span>
+    <span><a href="https://konnorkooi.com/">Konnor Kooi</a><sup>2</sup></span>
+    <span>Sean Allesina-McGrory<sup>3*</sup></span>
+    <span><a href="https://fw.cs.wwu.edu/~wehrwes/">Scott Wehrwein</a><sup>2</sup></span>
+  </p>
+  <p class="affil"><span><sup>1</sup>Eagle AI &nbsp;&nbsp;</span> <span><sup>2</sup>Western Washington University &nbsp;&nbsp;</span> <span><sup>3</sup>Boston University</span></p>
+  <p class="affil" style="font-size:13px">* Work done while at Western Washington University; now at Eagle AI and Boston University respectively.</p>
+  <p class="venue">WACV 2027 (Oral Presentation) &middot; <span style="white-space:nowrap">Orlando, Florida</span></p>
+
+  <div class="links">
+    <a href="paper.pdf">Paper (PDF, 4.4&nbsp;MB)</a>
+    <a href="supplemental.pdf">Supplement (PDF, 26&nbsp;MB)</a>
+    <a href="https://arxiv.org/abs/2612.27955">arXiv</a>
+    <a href="https://github.com/wehrwein-research/compress-what-you-cant-predict/tree/wacv2027">Code</a>
+    <!-- TO ADD LATER: remove the comment markers around these lines, keep the buttons you want, and fill in the links.
+    <a href="https://www.youtube.com/watch?v=VIDEO_ID">Video</a>
+    <a href="poster.pdf">Poster (PDF)</a>
+    -->
+  </div>
+
+  <figure>
+    <a href="img/teaser.jpg"><img src="img/teaser.jpg" alt="Five MadRiver webcam frames from September 2021 to June 2022, each shown as the real frame, the prior's prediction from the timestamp alone, and the signed residual."></a>
+    <figcaption>Our scene prior on <b>MadRiver</b> at five timestamps spanning nine months and several times of day. <b>Top:</b> the real frame. <b>Middle:</b> the prior's prediction from the timestamp alone. <b>Bottom:</b> the signed luma error (mid-gray is zero; no amplification). What's left is mainly foliage, water and clouds: fine detail that time can't predict.</figcaption>
+  </figure>
+
+  <div class="tldr">
+    <b>TL;DR</b> &mdash; A webcam that runs for a year sees the same scene over and over. We train a generative prior that predicts each frame from its timestamp alone, then use H.266/VVC to encode only what the prior got wrong. On clips from within the training timespan, this cuts the bitrate by <b>55.7%</b> on average (BD-rate on PSNR) relative to H.266/VVC. The gains do not yet carry over to video recorded outside that timespan.
+  </div>
+
+  <!-- TO ADD LATER: uncomment this block and replace VIDEO_ID with the YouTube video's ID
+       (the part after "watch?v=" in its link).
+  <h2>Presentation Video</h2>
+  <div class="video"><iframe src="https://www.youtube.com/embed/VIDEO_ID" title="WACV 2027 presentation" allowfullscreen></iframe></div>
+  -->
+
+  <h2>Abstract</h2>
+  <p>We study a restricted case of video compression, focusing on long, fixed-camera streams such as those captured by webcams and security cameras. When captured over long periods of time, these streams have unique redundancies and predictable structure not shared by general videos, which have been the focus of most recent compression research. In this work, we propose a generative scene prior, available to both the encoder and decoder, that predicts appearance based on diurnal and seasonal trends, leaving the compressed bitstream free to represent only less predictable phenomena. We show that straightforwardly integrating our learned prior into a traditional codec (H.266/VVC) by encoding only the residual at I-frames yields an average BD-rate improvement of 55.7% over the H.266/VVC baseline when compressing video from within the training timespan. Our work highlights the potential for compression efficiency gains on this class of video streams.</p>
+
+  <h2>Method</h2>
+  <h3 style="font-size:18px;font-weight:600;margin:18px 0 6px">A scene appearance prior indexed by time</h3>
+  <p>We first train a <a href="https://arxiv.org/abs/2602.15030">Sphere Encoder</a> autoencoder on frames from the scene. We then freeze its decoder and train a small <em>timescale transformer</em> that maps a timestamp to a point in the latent space. It interpolates learned embeddings for <b>hour of day</b> (24 bins), <b>day of year</b> (365 bins) and <b>year</b>. The first two wrap around, so they capture daily and seasonal cycles, while the year embedding captures one-off changes such as a building going up. The prior is learned offline and shared by the encoder and decoder. When amortized over a year of compressed video, the 90M-parameter model costs essentially nothing in the bitstream (under 2% of total storage even at the lowest bitrates).</p>
+  <figure>
+    <a href="img/prior_model.png"><img loading="lazy" src="img/prior_model.png" alt="Diagram: a timestamp is split into year, day and hour embeddings, passed through a two-layer transformer, summed and spherified into the latent space of a frozen Sphere Encoder decoder that outputs the predicted frame."></a>
+    <figcaption>(a) We pretrain a Sphere Encoder on frames from the scene. (b) Given a timestamp <i>t</i>, we interpolate year, day-of-year and hour-of-day embeddings from a learned codebook. A two-layer transformer processes them, and the result is summed and projected onto the sphere to give a latent that the frozen decoder turns into a predicted frame.</figcaption>
+  </figure>
+
+  <h3 style="font-size:18px;font-weight:600;margin:26px 0 6px">Plugging the prior into a standard codec</h3>
+  <div class="two">
+    <div>
+      <p><b style="color:var(--rf)">Residual Frames (RF)</b> subtracts the prior's prediction from every frame and encodes the resulting residual video with H.266/VVC.</p>
+      <p><b style="color:var(--rif)">Residual I-frames (RIF)</b>, our proposed method, applies the prior only at I-frames, which take up most of the bitstream. The codec sees a corrected I-frame; we hypothesize that keeping P- and B-frames in the original image space lets its motion-compensated prediction work as designed.</p>
+      <p>Because the prior's predictions change smoothly over time, we generate one prior frame per second of video and interpolate between them.</p>
+    </div>
+    <figure style="margin-top:0">
+      <a href="img/coding.png"><img loading="lazy" src="img/coding.png" alt="Diagram comparing Residual Frames, which encodes a residual for every frame, and Residual I-frames, which corrects only the I-frame of each group of pictures."></a>
+      <figcaption>RF encodes a residual for <i>every</i> frame. RIF corrects only the I-frame (the frame coded without reference to others) of each group of pictures.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Datasets</h2>
+  <p>We evaluate on four public webcam streams scraped continuously for years, at 256&times;256. <b>Bridge</b> and <b>MadRiver</b> cycle through the seasons; <b>Rane</b> watches a building being constructed across a full year; <b>Reef</b> is an indoor aquarium full of unpredictable fish. Each prior trains on about 1M randomly sampled frames (roughly 1 in 950) from one year of video. Reef uses 250k frames from 8 weeks, so its prior never sees a seasonal cycle.</p>
+  <figure>
+    <a href="img/real_vs_predicted.jpg"><img loading="lazy" src="img/real_vs_predicted.jpg" alt="Real frames and prior predictions for the Bridge, MadRiver, Rane and Reef datasets."></a>
+    <figcaption>Real frames (top) and our prior's prediction from the timestamp alone (bottom) for each dataset. On Reef the prior learns the static background but not the fish.</figcaption>
+  </figure>
+
+  <h2>Results</h2>
+  <div class="two">
+    <figure>
+      <a href="img/rd_rane.png"><img loading="lazy" src="img/rd_rane.png" alt="Rate-distortion curves on Rane: at low and middle bitrates, RIF and RF reach higher PSNR than H.266, DCVC-FM and HiNeRV."></a>
+      <figcaption>Rate-distortion on Rane, <code>test_within</code> (50 clips &times; 1000 frames).</figcaption>
+    </figure>
+    <div>
+      <p>We compare against <b>H.266/VVC</b> (VVenC, slower preset), the conditional neural codec <b>DCVC-FM</b>, and the implicit neural representation <b>HiNeRV</b>. All methods use a 32-frame intra period. We report <b>BD-rate</b>: the average change in bitrate at equal quality, relative to H.266 (negative is better).</p>
+      <p>Within the training timespan, RIF beats every baseline on PSNR on all four scenes, with an average BD-rate of <b>&minus;55.7%</b> against H.266/VVC, followed by RF at &minus;46.5%. The advantage over H.266 also holds on SSIM, MS-SSIM and VMAF (see the supplement, which uses a more robust PCHIP fit for those metrics). On VMAF, RIF and RF are within about 1.5 points of each other.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>BD-rate (%) vs. H.266 &darr;</th><th colspan="3" class="group" style="text-align:center">Bridge</th><th colspan="3" class="group" style="text-align:center">MadRiver</th><th colspan="3" class="group" style="text-align:center">Rane</th><th colspan="3" class="group" style="text-align:center">Reef</th></tr>
+      <tr><th></th><th class="group">within</th><th>after</th><th>disp.</th><th class="group">within</th><th>after</th><th>disp.</th><th class="group">within</th><th>after</th><th>disp.</th><th class="group">within</th><th>after</th><th>disp.</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>H.266/VVC</td><td class="group">0.0</td><td>0.0</td><td>0.0</td><td class="group">0.0</td><td class="best">0.0</td><td class="best">0.0</td><td class="group">0.0</td><td>0.0</td><td>0.0</td><td class="group">0.0</td><td class="best">0.0</td><td class="best">0.0</td></tr>
+      <tr><td>DCVC-FM</td><td class="group">+9.8</td><td>+11.9</td><td>+9.2</td><td class="group">+12.0</td><td>+12.5</td><td>+9.5</td><td class="group">+14.4</td><td>+14.6</td><td>+18.5</td><td class="group">+5.8</td><td>+2.5</td><td>+2.1</td></tr>
+      <tr><td>HiNeRV</td><td class="group">&minus;11.7</td><td class="best">&minus;9.7</td><td class="best">&minus;13.9</td><td class="group">+3.7</td><td>+5.0</td><td>+11.5</td><td class="group">&minus;8.0</td><td class="best">&minus;2.8</td><td class="best">&minus;8.8</td><td class="group">+5.3</td><td>+5.8</td><td>+6.8</td></tr>
+      <tr><td>Residual Frames (RF)</td><td class="group">&minus;47.7</td><td>+34.6</td><td>+73.5</td><td class="group">&minus;45.3</td><td>+39.9</td><td>+70.2</td><td class="group">&minus;55.7</td><td>+20.5</td><td>+64.3</td><td class="group">&minus;37.3</td><td>+49.9</td><td>+68.7</td></tr>
+      <tr class="ours"><td>Residual I-frames (RIF)</td><td class="group best">&minus;58.0</td><td>+27.5</td><td>+59.6</td><td class="group best">&minus;55.1</td><td>+30.3</td><td>+46.5</td><td class="group best">&minus;68.0</td><td>+1.6</td><td>+42.6</td><td class="group best">&minus;41.8</td><td>+23.3</td><td>+27.0</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="scroll-hint">Scroll the table sideways for all scenes &rarr;</p>
+  <p style="font-size:14px;color:var(--muted);margin-top:8px">BD-rate on PSNR against the H.266 anchor (cubic fit; mean of per-clip BD-rates); negative is better, and the best in each column is bold. HiNeRV is fitted to each test clip, and H.266 and DCVC-FM are not trained on the scene, so only RF and RIF depend on the training window. <b>within</b>: clips inside the training window. <b>after</b>: the weeks just after it. <b>disp.</b>: spread over all other time, before and after.</p>
+
+  <h3 style="font-size:18px;font-weight:600;margin:26px 0 6px">Limitation: generalization in time</h3>
+  <p>The gains don't yet carry outside the training window. The further clips are from it, before or after, the more RF and RIF fall behind H.266; most of the advantage is gone within a few weeks after the window closes. RIF degrades less than RF. Outside the window, H.266 and HiNeRV generally do best. Per-clip INRs can't generalize beyond their clip, and general-purpose codecs need no scene training; our method falls in between. Periodic model updates or continual learning are natural next steps.</p>
+  <figure>
+    <a href="img/generalization.png"><img loading="lazy" src="img/generalization.png" alt="Per-clip BD-rate against days from the end of the training window for each dataset, for DCVC-FM, RF and RIF: RF and RIF are strongly negative inside the window and mostly lose their advantage outside it."></a>
+    <figcaption>Per-clip PSNR BD-rate against H.266 for DCVC-FM, RF and RIF, plotted against distance from the training window (gray), with running medians. Lower is better. Supplement, Figure 5.</figcaption>
+  </figure>
+
+  <h3 style="font-size:18px;font-weight:600;margin:26px 0 6px">Other limitations</h3>
+  <ul>
+    <li>Training the prior takes about 500 GPU hours for a one-year scene (NVIDIA 2080 Ti).</li>
+    <li>Encoding and decoding need a GPU to run the 90M-parameter prior. Our unoptimized implementation encodes at 10.8 fps (RIF) and 5.4 fps (RF), against 21.4 fps for the VVC baseline.</li>
+    <li>All experiments use 256&times;256 frames; higher resolutions are untested.</li>
+    <li>We do not address cross-device determinism.</li>
+  </ul>
+
+  <h2>BibTeX</h2>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:6px">WACV 2027</p>
+<pre>@inproceedings{eitreim2027compress,
+  title     = {Compress What You Can't Predict: Compressing Long Fixed-Camera
+               Videos with a Learned Scene Prior},
+  author    = {Eitreim, Finn and Kooi, Konnor and Allesina-McGrory, Sean
+               and Wehrwein, Scott},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications
+               of Computer Vision (WACV)},
+  year      = {2027}
+}</pre>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:6px">arXiv</p>
+<pre>@misc{eitreim2026compress,
+  title         = {Compress What You Can't Predict: Compressing Long Fixed-Camera
+                   Videos with a Learned Scene Prior},
+  author        = {Eitreim, Finn and Kooi, Konnor and Allesina-McGrory, Sean
+                   and Wehrwein, Scott},
+  year          = {2026},
+  eprint        = {2612.27955},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV}
+}</pre>
+
+  <h2>Acknowledgments</h2>
+  <p>This work was supported in part by the National Science Foundation under Grant No. 2105372.</p>
+
+  <footer>Western Washington University &middot; Computer Science</footer>
+</div>
+</body>
+</html>
